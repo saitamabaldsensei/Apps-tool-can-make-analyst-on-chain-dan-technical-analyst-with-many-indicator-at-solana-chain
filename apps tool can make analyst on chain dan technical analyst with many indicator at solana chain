@@ -1,0 +1,71 @@
+
+// SPDX-License-Identifier: MIT
+pragma solidity ^0.8.20;
+
+contract OnChainAnalyst {
+
+    struct Analysis {
+        uint256 fib236;
+        uint256 fib382;
+        uint256 fib500;
+        uint256 fib618;
+        int256 macd;
+        int256 signal;
+        uint256 timestamp;
+        address analyst;
+    }
+
+    mapping(address => Analysis) public reports;
+
+    event AnalysisCreated(
+        address indexed token,
+        uint256 fib618,
+        int256 macd
+    );
+
+    function createAnalysis(
+        address token,
+        uint256 high,
+        uint256 low,
+        int256 macd,
+        int256 signal
+    ) external {
+
+        require(high > low, "Invalid price range");
+
+        uint256 diff = high - low;
+
+        reports[token] = Analysis({
+            fib236: high - (diff * 236 / 1000),
+            fib382: high - (diff * 382 / 1000),
+            fib500: high - (diff * 500 / 1000),
+            fib618: high - (diff * 618 / 1000),
+            macd: macd,
+            signal: signal,
+            timestamp: block.timestamp,
+            analyst: msg.sender
+        });
+
+        emit AnalysisCreated(
+            token,
+            reports[token].fib618,
+            macd
+        );
+    }
+
+    function getSignal(address token)
+        external view returns (string memory)
+    {
+        Analysis memory a = reports[token];
+
+        if (a.macd > a.signal) {
+            return "BULLISH";
+        }
+
+        if (a.macd < a.signal) {
+            return "BEARISH";
+        }
+
+        return "NEUTRAL";
+    }
+}
